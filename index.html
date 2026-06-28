@@ -1,0 +1,1712 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Abyss Blade — Una aventura 2D oscura</title>
+
+  <!-- Google Fonts: Cinzel para títulos épicos, Inter para cuerpo legible -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Inter:wght@300;400;500;600&family=Cinzel+Decorative:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ============================================================
+       TOKENS DE DISEÑO — ABYSS BLADE
+       Paleta: Cereza negra → morado profundo → rojo abismo
+    ============================================================ */
+    :root {
+      --bg-void:       #08060c;       /* fondo principal */
+      --bg-deep:       #0d0a14;       /* secciones alternas */
+      --bg-card:       #120e1c;       /* tarjetas */
+      --purple-abyss:  #1e0f3a;       /* morado profundo */
+      --purple-mid:    #3b1f6e;       /* morado medio */
+      --red-abyss:     #8b1a1a;       /* rojo abismo */
+      --red-glow:      #c0392b;       /* rojo brillante */
+      --magenta-soft:  #7b2d8b;       /* magenta tenue */
+      --blue-mystic:   #1a3a6b;       /* azul misterioso */
+      --blue-bright:   #2e6be8;       /* acento azul */
+      --text-primary:  #e8e2f0;       /* blanco suave */
+      --text-muted:    #8a7fa0;       /* gris lavanda */
+      --text-dim:      #4a4260;       /* texto apagado */
+      --border-glow:   rgba(139, 26, 26, 0.5);
+      --border-purple: rgba(123, 45, 139, 0.4);
+      --glow-red:      0 0 20px rgba(192, 57, 43, 0.6), 0 0 60px rgba(139, 26, 26, 0.3);
+      --glow-purple:   0 0 20px rgba(123, 45, 139, 0.5), 0 0 60px rgba(59, 31, 110, 0.3);
+      --glow-blue:     0 0 20px rgba(46, 107, 232, 0.4);
+      --font-display:  'Cinzel Decorative', serif;
+      --font-title:    'Cinzel', serif;
+      --font-body:     'Inter', sans-serif;
+      --radius:        6px;
+      --transition:    0.3s ease;
+    }
+
+    /* ============================================================
+       RESET Y BASE
+    ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg-void);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    img { display: block; max-width: 100%; }
+    a { color: inherit; text-decoration: none; }
+
+    /* Clase utilitaria para elementos que aparecen al hacer scroll */
+    .reveal {
+      opacity: 0;
+      transform: translateY(32px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ============================================================
+       NAVBAR
+    ============================================================ */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 5%;
+      background: linear-gradient(to bottom, rgba(8,6,12,0.95) 0%, transparent 100%);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid rgba(139, 26, 26, 0.15);
+      transition: background var(--transition);
+    }
+
+    nav.scrolled {
+      background: rgba(8,6,12,0.97);
+    }
+
+    .nav-logo {
+      font-family: var(--font-title);
+      font-weight: 700;
+      font-size: 1.1rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+
+    .nav-logo span {
+      color: var(--red-glow);
+      text-shadow: 0 0 10px rgba(192,57,43,0.7);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 32px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      transition: color var(--transition);
+    }
+
+    .nav-links a:hover { color: var(--text-primary); }
+
+    .nav-cta {
+      font-family: var(--font-body);
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 9px 22px;
+      border: 1px solid var(--red-abyss);
+      color: var(--text-primary);
+      background: transparent;
+      cursor: pointer;
+      transition: background var(--transition), box-shadow var(--transition);
+      border-radius: var(--radius);
+    }
+
+    .nav-cta:hover {
+      background: var(--red-abyss);
+      box-shadow: var(--glow-red);
+    }
+
+    /* Menú hamburguesa (móvil) */
+    .nav-toggle {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 4px;
+    }
+
+    .nav-toggle span {
+      display: block;
+      width: 24px;
+      height: 2px;
+      background: var(--text-primary);
+      transition: transform var(--transition), opacity var(--transition);
+    }
+
+    /* ============================================================
+       CANVAS DE PARTÍCULAS (fondo hero)
+    ============================================================ */
+    #particle-canvas {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ============================================================
+       HERO
+    ============================================================ */
+    #hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 140px 5% 100px;
+      overflow: hidden;
+    }
+
+    /* Capas de fondo del hero */
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 50% 70%, rgba(59,31,110,0.35) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 40% at 50% 90%, rgba(139,26,26,0.25) 0%, transparent 65%),
+        radial-gradient(ellipse 100% 80% at 50% 50%, rgba(13,10,20,0) 0%, var(--bg-void) 100%);
+      z-index: 0;
+    }
+
+    /* Grietas / líneas de energía */
+    .hero-bg::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      opacity: 0.6;
+    }
+
+    /* Aura de abismo central */
+    .hero-abyss-ring {
+      position: absolute;
+      bottom: -20%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(700px, 90vw);
+      height: min(700px, 90vw);
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(139,26,26,0.12) 0%, rgba(59,31,110,0.10) 40%, transparent 70%);
+      animation: breathe 6s ease-in-out infinite;
+      z-index: 0;
+    }
+
+    @keyframes breathe {
+      0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.8; }
+      50%        { transform: translateX(-50%) scale(1.08); opacity: 1; }
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 860px;
+    }
+
+    .hero-eyebrow {
+      display: inline-block;
+      font-family: var(--font-body);
+      font-size: 0.72rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--red-glow);
+      margin-bottom: 20px;
+      text-shadow: 0 0 12px rgba(192,57,43,0.5);
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 10vw, 7.5rem);
+      font-weight: 700;
+      line-height: 1.0;
+      letter-spacing: 0.04em;
+      background: linear-gradient(135deg, #e8e2f0 0%, #c9b8e8 40%, #8b1a1a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 0 40px rgba(139,26,26,0.5));
+      margin-bottom: 28px;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(1rem, 2.5vw, 1.25rem);
+      color: var(--text-muted);
+      font-weight: 300;
+      max-width: 560px;
+      margin: 0 auto 48px;
+      line-height: 1.8;
+    }
+
+    .hero-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: center;
+    }
+
+    /* ---- BOTONES GENERALES ---- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 14px 32px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      border: none;
+      transition: transform 0.2s ease, box-shadow 0.3s ease, background 0.3s ease;
+    }
+
+    .btn:hover { transform: translateY(-2px); }
+    .btn:active { transform: translateY(0); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #6b0f0f 0%, #a31515 50%, #8b1a1a 100%);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(139,26,26,0.5);
+    }
+
+    .btn-primary:hover {
+      box-shadow: var(--glow-red), 0 4px 20px rgba(139,26,26,0.6);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text-primary);
+      border: 1px solid rgba(123,45,139,0.6);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(123,45,139,0.15);
+      border-color: var(--magenta-soft);
+      box-shadow: var(--glow-purple);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid rgba(138,127,160,0.25);
+    }
+
+    .btn-ghost:hover {
+      color: var(--text-primary);
+      border-color: rgba(138,127,160,0.5);
+    }
+
+    /* Separador de sección */
+    .section-divider {
+      width: 100%;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--border-glow), transparent);
+      margin: 0;
+    }
+
+    /* ============================================================
+       SECCIONES COMUNES
+    ============================================================ */
+    section {
+      padding: 100px 5%;
+    }
+
+    .section-label {
+      display: inline-block;
+      font-size: 0.68rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--red-glow);
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-family: var(--font-title);
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+      margin-bottom: 20px;
+    }
+
+    .section-body {
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      max-width: 640px;
+      line-height: 1.85;
+    }
+
+    /* ============================================================
+       PROPUESTA DE VALOR
+    ============================================================ */
+    #value {
+      background: var(--bg-deep);
+      text-align: center;
+    }
+
+    .value-inner {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .value-pillars {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 24px;
+      margin-top: 56px;
+    }
+
+    .pillar {
+      background: var(--bg-card);
+      border: 1px solid rgba(59,31,110,0.3);
+      border-radius: 8px;
+      padding: 36px 28px;
+      text-align: left;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .pillar:hover {
+      border-color: var(--magenta-soft);
+      box-shadow: 0 0 30px rgba(123,45,139,0.15);
+    }
+
+    .pillar-icon {
+      font-size: 2rem;
+      margin-bottom: 16px;
+      display: block;
+      filter: drop-shadow(0 0 8px rgba(192,57,43,0.4));
+    }
+
+    .pillar h3 {
+      font-family: var(--font-title);
+      font-size: 1rem;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+      color: var(--text-primary);
+    }
+
+    .pillar p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+
+    /* ============================================================
+       HISTORIA
+    ============================================================ */
+    #story {
+      background: var(--bg-void);
+    }
+
+    .story-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: center;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .story-visual {
+      position: relative;
+    }
+
+    /* Marco del personaje — placeholder artístico */
+    .character-frame {
+      width: 100%;
+      aspect-ratio: 3/4;
+      border: 1px solid var(--border-glow);
+      border-radius: 8px;
+      background:
+        linear-gradient(180deg, rgba(59,31,110,0.2) 0%, rgba(8,6,12,0.8) 60%, rgba(139,26,26,0.15) 100%),
+        var(--bg-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--glow-red), inset 0 0 60px rgba(59,31,110,0.2);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .character-frame::before {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      background: linear-gradient(135deg, var(--red-abyss), transparent 40%, var(--magenta-soft), transparent 70%, var(--blue-mystic));
+      border-radius: 9px;
+      z-index: -1;
+      animation: border-pulse 4s linear infinite;
+    }
+
+    @keyframes border-pulse {
+      0%   { opacity: 0.6; }
+      50%  { opacity: 1; }
+      100% { opacity: 0.6; }
+    }
+
+    .character-frame svg {
+      width: 120px;
+      height: 120px;
+      opacity: 0.25;
+    }
+
+    .character-frame p {
+      font-size: 0.72rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-top: 16px;
+    }
+
+    /* Runa decorativa flotante */
+    .rune-float {
+      position: absolute;
+      top: -20px;
+      right: -20px;
+      width: 80px;
+      height: 80px;
+      border: 1px solid rgba(139,26,26,0.4);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      background: var(--bg-void);
+      box-shadow: var(--glow-red);
+      animation: float 5s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50%       { transform: translateY(-10px); }
+    }
+
+    .story-text .section-body {
+      max-width: 100%;
+      margin-bottom: 20px;
+    }
+
+    .story-quote {
+      border-left: 2px solid var(--red-abyss);
+      padding-left: 20px;
+      margin: 28px 0;
+      font-style: italic;
+      color: var(--text-muted);
+      font-size: 1rem;
+      line-height: 1.8;
+    }
+
+    /* ============================================================
+       CARACTERÍSTICAS
+    ============================================================ */
+    #features {
+      background: var(--bg-deep);
+    }
+
+    .features-header {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto 64px;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(26,58,107,0.3);
+      border-radius: 8px;
+      padding: 30px 26px;
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+      transition: border-color var(--transition), transform 0.2s ease;
+    }
+
+    .feature-card:hover {
+      border-color: rgba(46,107,232,0.5);
+      transform: translateY(-4px);
+      box-shadow: var(--glow-blue);
+    }
+
+    .feature-icon {
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, var(--blue-mystic), var(--purple-abyss));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+
+    .feature-card h3 {
+      font-family: var(--font-title);
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+    }
+
+    .feature-card p {
+      font-size: 0.87rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    .feature-badge {
+      display: inline-block;
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      background: rgba(139,26,26,0.2);
+      border: 1px solid rgba(139,26,26,0.4);
+      color: var(--red-glow);
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-top: 10px;
+    }
+
+    /* ============================================================
+       CAPTURAS / GALERÍA
+    ============================================================ */
+    #gallery {
+      background: var(--bg-void);
+    }
+
+    .gallery-header {
+      text-align: center;
+      max-width: 600px;
+      margin: 0 auto 56px;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .screenshot-placeholder {
+      aspect-ratio: 16/9;
+      border: 1px solid var(--border-purple);
+      border-radius: 8px;
+      background: var(--bg-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .screenshot-placeholder:hover {
+      border-color: var(--magenta-soft);
+      box-shadow: var(--glow-purple);
+    }
+
+    .screenshot-placeholder::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(135deg, rgba(59,31,110,0.15) 0%, transparent 50%, rgba(139,26,26,0.1) 100%);
+    }
+
+    .screenshot-placeholder .ph-label {
+      font-family: var(--font-title);
+      font-size: 0.75rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      z-index: 1;
+    }
+
+    .screenshot-placeholder .ph-sub {
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      opacity: 0.6;
+      z-index: 1;
+    }
+
+    .ph-corner {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: var(--magenta-soft);
+      border-style: solid;
+      opacity: 0.5;
+    }
+    .ph-corner.tl { top: 8px; left: 8px; border-width: 1px 0 0 1px; }
+    .ph-corner.tr { top: 8px; right: 8px; border-width: 1px 1px 0 0; }
+    .ph-corner.bl { bottom: 8px; left: 8px; border-width: 0 0 1px 1px; }
+    .ph-corner.br { bottom: 8px; right: 8px; border-width: 0 1px 1px 0; }
+
+    /* ============================================================
+       COMUNIDAD
+    ============================================================ */
+    #community {
+      background: var(--bg-deep);
+      text-align: center;
+    }
+
+    .community-inner {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .community-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      justify-content: center;
+      margin-top: 44px;
+    }
+
+    .community-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(59,31,110,0.35);
+      border-radius: 8px;
+      padding: 20px 28px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: border-color var(--transition), box-shadow var(--transition), transform 0.2s;
+      cursor: pointer;
+      min-width: 180px;
+    }
+
+    .community-card:hover {
+      border-color: var(--magenta-soft);
+      box-shadow: var(--glow-purple);
+      transform: translateY(-3px);
+    }
+
+    .community-card .cc-icon {
+      font-size: 1.6rem;
+    }
+
+    .community-card .cc-info h4 {
+      font-family: var(--font-title);
+      font-size: 0.85rem;
+      letter-spacing: 0.05em;
+      color: var(--text-primary);
+      margin-bottom: 3px;
+    }
+
+    .community-card .cc-info span {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .community-dev-log {
+      margin-top: 56px;
+      padding: 32px;
+      background: var(--bg-card);
+      border: 1px solid rgba(139,26,26,0.2);
+      border-radius: 8px;
+      text-align: left;
+    }
+
+    .community-dev-log h3 {
+      font-family: var(--font-title);
+      font-size: 1rem;
+      letter-spacing: 0.06em;
+      margin-bottom: 20px;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .devlog-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--red-glow);
+      box-shadow: 0 0 8px var(--red-glow);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .devlog-entries {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .devlog-entry {
+      display: flex;
+      gap: 16px;
+      font-size: 0.87rem;
+    }
+
+    .devlog-date {
+      color: var(--red-glow);
+      font-family: var(--font-title);
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      min-width: 80px;
+      padding-top: 2px;
+    }
+
+    .devlog-text { color: var(--text-muted); }
+
+    /* ============================================================
+       CALL TO ACTION FINAL
+    ============================================================ */
+    #cta {
+      position: relative;
+      background: var(--bg-void);
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .cta-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 70% 60% at 50% 100%, rgba(139,26,26,0.2) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 40% at 50% 0%, rgba(59,31,110,0.15) 0%, transparent 60%);
+    }
+
+    .cta-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .cta-title {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 6vw, 4rem);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      background: linear-gradient(135deg, #e8e2f0 0%, #c0392b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 0 30px rgba(139,26,26,0.4));
+      margin-bottom: 16px;
+    }
+
+    .cta-sub {
+      font-size: 1rem;
+      color: var(--text-muted);
+      margin-bottom: 44px;
+    }
+
+    .cta-note {
+      margin-top: 20px;
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    /* ============================================================
+       CONTACTO
+    ============================================================ */
+    #contact {
+      background: var(--bg-deep);
+    }
+
+    .contact-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .contact-info .section-body {
+      max-width: 100%;
+      margin-bottom: 32px;
+    }
+
+    .contact-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    .contact-item-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid rgba(59,31,110,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .contact-item a {
+      color: var(--text-muted);
+      transition: color var(--transition);
+    }
+    .contact-item a:hover { color: var(--red-glow); }
+
+    .contact-form-section h3 {
+      font-family: var(--font-title);
+      font-size: 1.1rem;
+      letter-spacing: 0.05em;
+      margin-bottom: 24px;
+      color: var(--text-primary);
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid rgba(59,31,110,0.3);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      transition: border-color var(--transition), box-shadow var(--transition);
+      outline: none;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus {
+      border-color: var(--magenta-soft);
+      box-shadow: 0 0 0 3px rgba(123,45,139,0.1);
+    }
+
+    .form-group textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+
+    /* ============================================================
+       FOOTER
+    ============================================================ */
+    footer {
+      background: var(--bg-void);
+      border-top: 1px solid rgba(59,31,110,0.2);
+      padding: 36px 5%;
+    }
+
+    .footer-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .footer-logo {
+      font-family: var(--font-title);
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .footer-logo span { color: var(--red-glow); }
+
+    .footer-copy {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 24px;
+    }
+
+    .footer-links a {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: color var(--transition);
+    }
+
+    .footer-links a:hover { color: var(--text-muted); }
+
+    /* ============================================================
+       RESPONSIVE
+    ============================================================ */
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .nav-cta   { display: none; }
+      .nav-toggle { display: flex; }
+
+      /* Menú móvil */
+      .mobile-menu {
+        position: fixed;
+        inset: 0;
+        background: rgba(8,6,12,0.98);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 32px;
+        z-index: 90;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+      }
+
+      .mobile-menu.open {
+        opacity: 1;
+        pointer-events: all;
+      }
+
+      .mobile-menu a {
+        font-family: var(--font-title);
+        font-size: 1.5rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--text-primary);
+        transition: color var(--transition);
+      }
+
+      .mobile-menu a:hover { color: var(--red-glow); }
+
+      .story-grid { grid-template-columns: 1fr; gap: 40px; }
+      .story-visual { max-width: 300px; margin: 0 auto; }
+      .contact-grid { grid-template-columns: 1fr; gap: 48px; }
+
+      section { padding: 72px 5%; }
+
+      .footer-inner { flex-direction: column; text-align: center; }
+      .footer-links { justify-content: center; }
+    }
+
+    @media (max-width: 480px) {
+      .hero-buttons { flex-direction: column; align-items: stretch; }
+      .btn { justify-content: center; }
+      .gallery-grid { grid-template-columns: 1fr; }
+      .community-card { width: 100%; }
+    }
+
+    /* Respeta preferencias de movimiento reducido */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       MENÚ MÓVIL (overlay)
+  ============================================================ -->
+  <div class="mobile-menu" id="mobileMenu" role="dialog" aria-modal="true">
+    <a href="#hero"      onclick="closeMobileMenu()">Inicio</a>
+    <a href="#story"     onclick="closeMobileMenu()">Historia</a>
+    <a href="#features"  onclick="closeMobileMenu()">Características</a>
+    <a href="#gallery"   onclick="closeMobileMenu()">Capturas</a>
+    <a href="#community" onclick="closeMobileMenu()">Comunidad</a>
+    <a href="#contact"   onclick="closeMobileMenu()">Contacto</a>
+    <a href="#cta" class="btn btn-primary" onclick="closeMobileMenu()">Probar demo</a>
+  </div>
+
+  <!-- ============================================================
+       NAVEGACIÓN
+  ============================================================ -->
+  <nav id="navbar">
+    <a href="#hero" class="nav-logo">Abyss<span>Blade</span></a>
+
+    <ul class="nav-links">
+      <li><a href="#story">Historia</a></li>
+      <li><a href="#features">Características</a></li>
+      <li><a href="#gallery">Capturas</a></li>
+      <li><a href="#community">Comunidad</a></li>
+      <li><a href="#contact">Contacto</a></li>
+    </ul>
+
+    <a href="#cta" class="nav-cta">Probar demo</a>
+
+    <button class="nav-toggle" id="navToggle" aria-label="Abrir menú">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <!-- ============================================================
+       1. HERO
+  ============================================================ -->
+  <section id="hero">
+    <canvas id="particle-canvas" aria-hidden="true"></canvas>
+    <div class="hero-bg"></div>
+    <div class="hero-abyss-ring"></div>
+
+    <div class="hero-content">
+      <span class="hero-eyebrow">▸ Demo gratuita disponible — PC</span>
+
+      <h1 class="hero-title">Abyss Blade</h1>
+
+      <p class="hero-subtitle">
+        Una aventura 2D oscura donde una espada puede consumirlo todo.
+        <br>¿Tendrás la voluntad de resistir la corrupción?
+      </p>
+
+
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ============================================================
+       2. PROPUESTA DE VALOR
+  ============================================================ -->
+  <section id="value">
+    <div class="value-inner reveal">
+      <span class="section-label">¿Por qué Abyss Blade?</span>
+      <h2 class="section-title">Una experiencia que no olvidarás</h2>
+      <p class="section-body" style="margin:0 auto 0;">
+        Abyss Blade nació para los jugadores que buscan algo más que mecánicas: una historia que pesa,
+        un mundo que respira y un pixel art que convierte cada pantalla en una pintura oscura.
+        Corto. Intenso. Tuyo.
+      </p>
+
+      <div class="value-pillars">
+        <div class="pillar reveal">
+          <span class="pillar-icon">🕯️</span>
+          <h3>Inmersión total</h3>
+          <p>Cada elemento — música, HUD, entornos — está diseñado para mantenerte dentro de la oscuridad de Tom, no fuera de ella.</p>
+        </div>
+        <div class="pillar reveal">
+          <span class="pillar-icon">🎨</span>
+          <h3>Identidad visual propia</h3>
+          <p>Un pixel art de sombras profundas, paletas de vino y abismo, y efectos de corrupción que hacen único cada fotograma.</p>
+        </div>
+        <div class="pillar reveal">
+          <span class="pillar-icon">⏱️</span>
+          <h3>Corto, pero completo</h3>
+          <p>Una experiencia de 1 a 3 horas que respeta tu tiempo y te deja con ganas de más. Perfecto para una sesión nocturna.</p>
+        </div>
+        <div class="pillar reveal">
+          <span class="pillar-icon">💸</span>
+          <h3>Demo gratuita</h3>
+          <p>Adéntrate en el primer acto de Abyss Blade sin costo alguno. Si el abismo te llama, la demo completa espera.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ============================================================
+       3. HISTORIA
+  ============================================================ -->
+  <section id="story">
+    <div class="story-grid">
+
+      <div class="story-visual reveal">
+        <!-- Placeholder para arte del personaje -->
+        <div class="character-frame">
+          <svg viewBox="0 0 100 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- Silueta de personaje simplificada en SVG pixel style -->
+            <rect x="38" y="10" width="24" height="24" fill="#e8e2f0" opacity="0.3"/>
+            <rect x="30" y="34" width="40" height="36" fill="#e8e2f0" opacity="0.2"/>
+            <rect x="18" y="34" width="12" height="28" fill="#e8e2f0" opacity="0.15"/>
+            <rect x="70" y="34" width="12" height="28" fill="#e8e2f0" opacity="0.15"/>
+            <!-- Espada -->
+            <rect x="72" y="20" width="4" height="50" fill="#8b1a1a" opacity="0.5"/>
+            <rect x="66" y="38" width="16" height="4" fill="#8b1a1a" opacity="0.4"/>
+            <!-- Ojos de corrupción -->
+            <rect x="42" y="20" width="4" height="4" fill="#c0392b" opacity="0.9"/>
+            <rect x="54" y="20" width="4" height="4" fill="#c0392b" opacity="0.9"/>
+            <!-- Piernas -->
+            <rect x="34" y="70" width="12" height="30" fill="#e8e2f0" opacity="0.15"/>
+            <rect x="54" y="70" width="12" height="30" fill="#e8e2f0" opacity="0.15"/>
+          </svg>
+          <p>Arte del personaje — próximamente</p>
+        </div>
+        <div class="rune-float" aria-hidden="true">⚔</div>
+      </div>
+
+      <div class="story-text reveal">
+        <span class="section-label">La historia</span>
+        <h2 class="section-title">Tom y la Espada del Abismo</h2>
+
+        <p class="section-body">
+          En los confines de un reino olvidado, Tom es un joven sin nombre en los libros de historia.
+          Eso cambia el día en que encuentra la <strong style="color:var(--text-primary);">Espada del Abismo</strong>:
+          un arma antigua, hambrienta y consciente, capaz de corromper todo lo que toca.
+        </p>
+
+        <blockquote class="story-quote">
+          "La espada no fue forjada para matar. Fue forjada para consumir.
+          Cada vez que la empuñas, el mundo cede un poco más a la oscuridad."
+        </blockquote>
+
+        <p class="section-body">
+          Ahora Tom carga con un peso que va más allá de lo físico: devolver la espada a su lugar de
+          origen antes de que la corrupción lo alcance a él — y a todo lo que lo rodea. El tiempo
+          se acorta. El abismo se expande. Y la tentación de quedársela crece con cada golpe.
+        </p>
+
+        <a href="#cta" class="btn btn-primary" style="margin-top:32px; display:inline-flex;">
+          ⚔ Vivir la historia
+        </a>
+      </div>
+
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ============================================================
+       4. CARACTERÍSTICAS
+  ============================================================ -->
+  <section id="features">
+    <div class="features-header reveal">
+      <span class="section-label">Lo que te espera</span>
+      <h2 class="section-title">Características del juego</h2>
+      <p class="section-body" style="margin:0 auto;">
+        Cada decisión de diseño en Abyss Blade tiene un propósito: hacerte sentir dentro del abismo,
+        no como observador sino como el único que puede detenerlo.
+      </p>
+    </div>
+
+    <div class="features-grid">
+
+      <div class="feature-card reveal">
+        <div class="feature-icon">⚔</div>
+        <div>
+          <h3>Acción y exploración 2D</h3>
+          <p>Combate fluido y entornos oscuros que recompensan la curiosidad. Cada rincón del mapa esconde un fragmento de la historia.</p>
+          <span class="feature-badge">Gameplay</span>
+        </div>
+      </div>
+
+      <div class="feature-card reveal">
+        <div class="feature-icon">🎨</div>
+        <div>
+          <h3>Pixel art oscuro</h3>
+          <p>Arte hecho a mano con una paleta de sombras y corrupciones. Cada escena parece arrancada de una pesadilla hermosa.</p>
+          <span class="feature-badge">Arte</span>
+        </div>
+      </div>
+
+      <div class="feature-card reveal">
+        <div class="feature-icon">📈</div>
+        <div>
+          <h3>Combate y progresión</h3>
+          <p>Sistema de combate básico pero satisfactorio, con mejoras que reflejan la corrupción creciente de Tom y su espada.</p>
+          <span class="feature-badge">Mecánicas</span>
+        </div>
+      </div>
+
+      <div class="feature-card reveal">
+        <div class="feature-icon">📖</div>
+        <div>
+          <h3>Narrativa lineal e inmersiva</h3>
+          <p>Una historia sin desvíos innecesarios. Directa, emocional y con un final que hace que el viaje valga cada segundo.</p>
+          <span class="feature-badge">Historia</span>
+        </div>
+      </div>
+
+      <div class="feature-card reveal">
+        <div class="feature-icon">⬜</div>
+        <div>
+          <h3>HUD minimalista</h3>
+          <p>La pantalla respira. Sin iconos innecesarios: solo la información esencial para no perder la inmersión en el mundo.</p>
+          <span class="feature-badge">UX / UI</span>
+        </div>
+      </div>
+
+      <div class="feature-card reveal">
+        <div class="feature-icon">💾</div>
+        <div>
+          <h3>Demo gratuita para PC</h3>
+          <p>Descarga el primer acto de Abyss Blade sin costo. Compatible con Windows. Sin limitaciones de tiempo.</p>
+          <span class="feature-badge">Disponible ahora</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ============================================================
+       5. GALERÍA / CAPTURAS
+  ============================================================ -->
+  <section id="gallery">
+    <div class="gallery-header reveal">
+      <span class="section-label">Capturas del juego</span>
+      <h2 class="section-title">El mundo se corrompe</h2>
+      <p class="section-body" style="margin:0 auto;">
+        Imágenes reales del juego — próximamente. Mientras tanto, siente la oscuridad.
+      </p>
+    </div>
+
+    <div class="gallery-grid">
+      <div class="screenshot-placeholder reveal" title="Captura 1 — Placeholder">
+        <div class="ph-corner tl"></div><div class="ph-corner tr"></div>
+        <div class="ph-corner bl"></div><div class="ph-corner br"></div>
+        <span class="ph-label">— Mundo corrupto —</span>
+        <span class="ph-sub">Captura en desarrollo</span>
+      </div>
+      <div class="screenshot-placeholder reveal" title="Captura 2 — Placeholder">
+        <div class="ph-corner tl"></div><div class="ph-corner tr"></div>
+        <div class="ph-corner bl"></div><div class="ph-corner br"></div>
+        <span class="ph-label">— El primer encuentro —</span>
+        <span class="ph-sub">Captura en desarrollo</span>
+      </div>
+      <div class="screenshot-placeholder reveal" title="Captura 3 — Placeholder">
+        <div class="ph-corner tl"></div><div class="ph-corner tr"></div>
+        <div class="ph-corner bl"></div><div class="ph-corner br"></div>
+        <span class="ph-label">— Las ruinas del origen —</span>
+        <span class="ph-sub">Captura en desarrollo</span>
+      </div>
+      <div class="screenshot-placeholder reveal" title="Captura 4 — Placeholder" style="grid-column: span 1;">
+        <div class="ph-corner tl"></div><div class="ph-corner tr"></div>
+        <div class="ph-corner bl"></div><div class="ph-corner br"></div>
+        <span class="ph-label">— Abismo final —</span>
+        <span class="ph-sub">Captura en desarrollo</span>
+      </div>
+      <div class="screenshot-placeholder reveal" title="Captura 5 — Placeholder">
+        <div class="ph-corner tl"></div><div class="ph-corner tr"></div>
+        <div class="ph-corner bl"></div><div class="ph-corner br"></div>
+        <span class="ph-label">— HUD en combate —</span>
+        <span class="ph-sub">Captura en desarrollo</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ============================================================
+       6. COMUNIDAD
+  ============================================================ -->
+  <section id="community">
+    <div class="community-inner">
+      <div class="reveal">
+        <span class="section-label">Sigue el desarrollo</span>
+        <h2 class="section-title">Únete al abismo</h2>
+        <p class="section-body" style="margin:0 auto;">
+          Abyss Blade es un proyecto vivo. Cada semana hay avances, arte nuevo y decisiones de diseño
+          que puedes influenciar. La comunidad es parte del juego.
+        </p>
+      </div>
+
+      <div class="community-links">
+        <div class="community-card reveal">
+          <span class="cc-icon">🎮</span>
+          <div class="cc-info">
+            <h4>itch.io</h4>
+            <span>Demo & actualizaciones</span>
+          </div>
+        </div>
+        <div class="community-card reveal">
+          <span class="cc-icon">💬</span>
+          <div class="cc-info">
+            <h4>Discord</h4>
+            <span>Comunidad activa</span>
+          </div>
+        </div>
+        <div class="community-card reveal">
+          <span class="cc-icon">🐦</span>
+          <div class="cc-info">
+            <h4>Twitter / X</h4>
+            <span>Devlogs y arte</span>
+          </div>
+        </div>
+        <div class="community-card reveal">
+          <span class="cc-icon">📺</span>
+          <div class="cc-info">
+            <h4>YouTube</h4>
+            <span>Trailers y gameplay</span>
+          </div>
+        </div>
+        <div class="community-card reveal">
+          <span class="cc-icon">📸</span>
+          <div class="cc-info">
+            <h4>Instagram</h4>
+            <span>Arte y pixel art</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Devlog simulado -->
+      <div class="community-dev-log reveal">
+        <h3>
+          <span class="devlog-dot"></span>
+          Devlog — Últimas actualizaciones
+        </h3>
+        <div class="devlog-entries">
+          <div class="devlog-entry">
+            <span class="devlog-date">Jun 2025</span>
+            <span class="devlog-text">Sistema de combate mejorado: nuevas animaciones de impacto y feedback visual de corrupción en la espada.</span>
+          </div>
+          <div class="devlog-entry">
+            <span class="devlog-date">May 2025</span>
+            <span class="devlog-text">Primera zona de exploración completada — Las Ruinas del Velo. Música ambiental integrada con síntesis procedural.</span>
+          </div>
+          <div class="devlog-entry">
+            <span class="devlog-date">Abr 2025</span>
+            <span class="devlog-text">Prototipo jugable publicado para testers cerrados. Más de 40 personas probaron la demo inicial.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ============================================================
+       7. LLAMADO A LA ACCIÓN FINAL
+  ============================================================ -->
+  <section id="cta">
+    <div class="cta-bg"></div>
+    <div class="cta-inner reveal">
+      <span class="section-label">El abismo te espera</span>
+      <h2 class="cta-title">Adéntrate en el Abismo</h2>
+      <p class="cta-sub">
+        La demo es gratuita. La oscuridad, inevitable.
+        ¿Serás capaz de resistir lo que la Espada del Abismo te ofrece?
+      </p>
+      <a href="#contact" class="btn btn-primary" style="font-size:1rem; padding:18px 48px;">
+        ⚔ Probar demo — Gratis
+      </a>
+      <p class="cta-note">Solo para PC · Windows 10/11 · Sin registro requerido</p>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ============================================================
+       8. CONTACTO
+  ============================================================ -->
+  <section id="contact">
+    <div class="contact-grid">
+
+      <div class="contact-info reveal">
+        <span class="section-label">Contacto</span>
+        <h2 class="section-title">Hablemos</h2>
+        <p class="section-body">
+          ¿Tienes preguntas sobre el juego, quieres colaborar o simplemente quieres reportar un bug
+          de la demo? Estamos aquí. Abyss Blade es un proyecto indie — cada mensaje importa.
+        </p>
+
+        <div class="contact-item">
+          <div class="contact-item-icon">✉</div>
+          <a href="mailto:dev@abyssblade.game">dev@abyssblade.game</a>
+        </div>
+        <div class="contact-item">
+          <div class="contact-item-icon">🐦</div>
+          <a href="#">@AbyssBladeGame</a>
+        </div>
+        <div class="contact-item">
+          <div class="contact-item-icon">💬</div>
+          <a href="#">discord.gg/abyssblade</a>
+        </div>
+        <div class="contact-item">
+          <div class="contact-item-icon">🎮</div>
+          <a href="#">abyssblade.itch.io</a>
+        </div>
+
+        <a href="#community" class="btn btn-secondary" style="margin-top:24px; display:inline-flex;">
+          🌑 Unirse a la comunidad
+        </a>
+      </div>
+
+      <div class="contact-form-section reveal">
+        <h3>Enviar mensaje</h3>
+        <form onsubmit="handleFormSubmit(event)" novalidate>
+          <div class="form-group">
+            <label for="name">Tu nombre</label>
+            <input type="text" id="name" name="name" placeholder="Tom el Viajero" required />
+          </div>
+          <div class="form-group">
+            <label for="email">Correo electrónico</label>
+            <input type="email" id="email" name="email" placeholder="tu@correo.com" required />
+          </div>
+          <div class="form-group">
+            <label for="subject">Asunto</label>
+            <input type="text" id="subject" name="subject" placeholder="Demo, colaboración, pregunta..." />
+          </div>
+          <div class="form-group">
+            <label for="message">Mensaje</label>
+            <textarea id="message" name="message" placeholder="El abismo despertó algo en mí..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">
+            Enviar mensaje
+          </button>
+          <p id="form-feedback" style="margin-top:12px; font-size:0.82rem; color:var(--red-glow); display:none;"></p>
+        </form>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============================================================
+       FOOTER
+  ============================================================ -->
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-logo">Abyss<span>Blade</span></div>
+      <p class="footer-copy">© 2025 AbyssBlade · Juego indie desarrollado de forma independiente · Todos los derechos reservados</p>
+      <nav class="footer-links">
+        <a href="#hero">Inicio</a>
+        <a href="#story">Historia</a>
+        <a href="#features">Características</a>
+        <a href="#contact">Contacto</a>
+      </nav>
+    </div>
+  </footer>
+
+
+  <!-- ============================================================
+       JAVASCRIPT
+  ============================================================ -->
+  <script>
+    /* ----------------------------------------------------------
+       NAVBAR — scroll effect
+    ---------------------------------------------------------- */
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      navbar.classList.toggle('scrolled', window.scrollY > 60);
+    }, { passive: true });
+
+    /* ----------------------------------------------------------
+       MENÚ MÓVIL
+    ---------------------------------------------------------- */
+    const navToggle   = document.getElementById('navToggle');
+    const mobileMenu  = document.getElementById('mobileMenu');
+
+    navToggle.addEventListener('click', () => {
+      const isOpen = mobileMenu.classList.toggle('open');
+      navToggle.setAttribute('aria-expanded', isOpen);
+      // Prevenir scroll cuando el menú está abierto
+      document.body.style.overflow = isOpen ? 'hidden' : '';
+    });
+
+    function closeMobileMenu() {
+      mobileMenu.classList.remove('open');
+      navToggle.setAttribute('aria-expanded', false);
+      document.body.style.overflow = '';
+    }
+
+    /* ----------------------------------------------------------
+       REVEAL ON SCROLL — Intersection Observer
+    ---------------------------------------------------------- */
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+          // Pequeño delay escalonado para elementos del mismo contenedor
+          const siblings = entry.target.parentElement.querySelectorAll('.reveal');
+          const idx = Array.from(siblings).indexOf(entry.target);
+          entry.target.style.transitionDelay = `${idx * 80}ms`;
+          entry.target.classList.add('visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
+
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+    /* ----------------------------------------------------------
+       PARTÍCULAS — Canvas fondo hero
+    ---------------------------------------------------------- */
+    (function initParticles() {
+      const canvas  = document.getElementById('particle-canvas');
+      const ctx     = canvas.getContext('2d');
+      let particles = [];
+      let raf;
+
+      // Colores de partículas: rojo abismo, morado, azul místico
+      const COLORS = [
+        'rgba(139,26,26,',
+        'rgba(123,45,139,',
+        'rgba(46,107,232,',
+        'rgba(59,31,110,'
+      ];
+
+      function resize() {
+        canvas.width  = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+
+      function createParticle() {
+        return {
+          x:    Math.random() * canvas.width,
+          y:    Math.random() * canvas.height,
+          size: Math.random() * 2 + 0.5,
+          speedX: (Math.random() - 0.5) * 0.3,
+          speedY: -Math.random() * 0.4 - 0.1,
+          color: COLORS[Math.floor(Math.random() * COLORS.length)],
+          alpha: Math.random() * 0.6 + 0.1,
+          life:  Math.random() * 200 + 100,
+          age:   0
+        };
+      }
+
+      function initParticlePool() {
+        particles = Array.from({ length: 80 }, createParticle);
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        particles.forEach((p, i) => {
+          p.age++;
+          p.x += p.speedX;
+          p.y += p.speedY;
+
+          // Fade in/out suave
+          const ratio = p.age / p.life;
+          const alphaFactor = ratio < 0.2
+            ? ratio / 0.2
+            : ratio > 0.8
+              ? 1 - (ratio - 0.8) / 0.2
+              : 1;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fillStyle = p.color + (p.alpha * alphaFactor) + ')';
+          ctx.fill();
+
+          // Reciclar partícula cuando muere o sale del canvas
+          if (p.age > p.life || p.y < -10 || p.x < -10 || p.x > canvas.width + 10) {
+            particles[i] = createParticle();
+          }
+        });
+
+        raf = requestAnimationFrame(draw);
+      }
+
+      function start() {
+        resize();
+        initParticlePool();
+        draw();
+      }
+
+      window.addEventListener('resize', resize, { passive: true });
+
+      // Pausar cuando el hero no es visible para ahorrar CPU
+      const heroSection = document.getElementById('hero');
+      const visibilityObs = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) {
+          if (!raf) draw();
+        } else {
+          cancelAnimationFrame(raf);
+          raf = null;
+        }
+      });
+      visibilityObs.observe(heroSection);
+
+      start();
+    })();
+
+    /* ----------------------------------------------------------
+       FORMULARIO DE CONTACTO — validación ligera
+    ---------------------------------------------------------- */
+    function handleFormSubmit(e) {
+      e.preventDefault();
+      const form     = e.target;
+      const feedback = document.getElementById('form-feedback');
+      const name     = form.name.value.trim();
+      const email    = form.email.value.trim();
+      const message  = form.message.value.trim();
+
+      if (!name || !email || !message) {
+        feedback.textContent = '⚠ Por favor completa todos los campos requeridos.';
+        feedback.style.display = 'block';
+        feedback.style.color = 'var(--red-glow)';
+        return;
+      }
+
+      // Simulación de envío exitoso (sin backend real)
+      feedback.textContent = '✓ Mensaje enviado. Responderemos pronto desde el abismo.';
+      feedback.style.display = 'block';
+      feedback.style.color = '#6bcf7f';
+      form.reset();
+
+      setTimeout(() => { feedback.style.display = 'none'; }, 5000);
+    }
+
+    /* ----------------------------------------------------------
+       SMOOTH ACTIVE LINK — resalta nav según sección visible
+    ---------------------------------------------------------- */
+    const sections    = document.querySelectorAll('section[id]');
+    const navAnchors  = document.querySelectorAll('.nav-links a');
+
+    const sectionObs = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          navAnchors.forEach(a => {
+            a.style.color = a.getAttribute('href') === `#${entry.target.id}`
+              ? 'var(--text-primary)'
+              : '';
+          });
+        }
+      });
+    }, { rootMargin: '-40% 0px -50% 0px' });
+
+    sections.forEach(s => sectionObs.observe(s));
+  </script>
+
+</body>
+</html>
